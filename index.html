@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Мої тренування 💪</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f13;
+  --card: #1a1a22;
+  --card2: #22222e;
+  --border: rgba(255,255,255,0.07);
+  --rose: #ff6b8a;
+  --rose-dim: rgba(255,107,138,0.15);
+  --green: #4cd97b;
+  --green-dim: rgba(76,217,123,0.13);
+  --gold: #ffc857;
+  --gold-dim: rgba(255,200,87,0.13);
+  --blue: #64b5f6;
+  --text: #f0eef5;
+  --muted: #7a7890;
+  --radius: 20px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  padding-bottom: 40px;
+}
+
+/* ── SPLASH ── */
+#splash {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 100;
+  gap: 16px;
+  transition: opacity 0.5s, visibility 0.5s;
+}
+#splash.hide { opacity:0; visibility:hidden; }
+.splash-emoji { font-size: 4rem; animation: pulse 1.2s infinite; }
+.splash-title { font-size: 1.8rem; font-weight: 900; }
+.splash-sub { font-size: 0.9rem; color: var(--muted); }
+.splash-bar {
+  width: 160px; height: 4px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.splash-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--rose), var(--gold));
+  border-radius: 4px;
+  animation: loadbar 1.4s ease forwards;
+}
+@keyframes loadbar { from{width:0} to{width:100%} }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+
+/* ── HEADER ── */
+.app-header {
+  padding: 28px 20px 0;
+  text-align: center;
+}
+.app-title { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.5px; }
+.app-title span { color: var(--rose); }
+.app-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+/* ── PROGRESS BAR ── */
+.global-progress {
+  margin: 20px 20px 0;
+  background: var(--card);
+  border-radius: 50px;
+  padding: 14px 20px;
+  border: 1px solid var(--border);
+}
+.gp-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.gp-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.gp-count { font-size: 0.85rem; font-weight: 800; color: var(--green); }
+.gp-bar { height: 6px; background: rgba(255,255,255,0.06); border-radius: 6px; overflow:hidden; }
+.gp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--rose), var(--gold));
+  border-radius: 6px;
+  transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  width: 0%;
+}
+
+/* ── DATE TABS ── */
+.date-tabs {
+  display: flex;
+  gap: 10px;
+  padding: 20px 20px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.date-tabs::-webkit-scrollbar { display:none; }
+.date-tab {
+  flex-shrink: 0;
+  padding: 10px 20px;
+  border-radius: 50px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.date-tab .dt-day { font-size: 0.7rem; font-weight: 600; }
+.date-tab.active { border-color: var(--rose); background: var(--rose-dim); color: var(--text); }
+.date-tab.done { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+.date-tab.locked { opacity: 0.4; cursor: default; }
+
+/* ── WORKOUT VIEW ── */
+.workout-view { display: none; padding: 20px; }
+.workout-view.active { display: block; }
+
+.wv-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.wv-badge {
+  width: 52px; height: 52px;
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem;
+  flex-shrink: 0;
+}
+.wv-badge.t1 { background: var(--rose-dim); }
+.wv-badge.t2 { background: var(--green-dim); }
+.wv-badge.t3 { background: var(--gold-dim); }
+.wv-badge.t4 { background: rgba(100,181,246,0.15); }
+.wv-title { font-size: 1.2rem; font-weight: 900; }
+.wv-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+/* Section label */
+.sec-label {
+  font-size: 0.68rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+  margin: 20px 0 10px;
+}
+
+/* ── EXERCISE CARD ── */
+.ex-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 10px;
+  overflow: hidden;
+  transition: border-color 0.3s, background 0.3s;
+  cursor: pointer;
+}
+.ex-card.done {
+  border-color: var(--green);
+  background: var(--green-dim);
+}
+.ex-card.locked {
+  opacity: 0.45;
+  cursor: default;
+}
+.ex-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+}
+.ex-emoji { font-size: 1.5rem; width: 36px; text-align:center; flex-shrink:0; }
+.ex-body { flex: 1; }
+.ex-name { font-size: 0.95rem; font-weight: 800; }
+.ex-sets { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+.ex-status {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  transition: all 0.3s;
+  background: transparent;
+}
+.ex-card.done .ex-status {
+  border-color: var(--green);
+  background: var(--green);
+  color: #0f0f13;
+}
+
+/* Expand / desc */
+.ex-desc-wrap {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+.ex-desc-wrap.open { max-height: 200px; }
+.ex-desc-inner {
+  padding: 0 16px 14px 66px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.6;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+/* ── COMPLETE WORKOUT BTN ── */
+.complete-btn {
+  width: 100%;
+  padding: 18px;
+  border-radius: var(--radius);
+  border: none;
+  background: linear-gradient(135deg, var(--rose), #ff9472);
+  color: white;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  margin-top: 24px;
+  letter-spacing: 0.3px;
+  transition: transform 0.15s, opacity 0.15s;
+  font-family: 'Nunito', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.complete-btn:active { transform: scale(0.97); }
+.complete-btn:disabled { opacity: 0.4; cursor: default; }
+.complete-btn.green-btn { background: linear-gradient(135deg, var(--green), #29c76f); color: #0f0f13; }
+
+/* ── CONFETTI / CELEBRATION ── */
+#celebration {
+  position: fixed; inset: 0;
+  background: rgba(15,15,19,0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0.4s;
+  text-align: center;
+  padding: 30px;
+}
+#celebration.show { opacity: 1; visibility: visible; }
+.cel-emoji { font-size: 5rem; margin-bottom: 16px; animation: bounce 0.5s ease infinite alternate; }
+.cel-title { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+.cel-sub { font-size: 0.95rem; color: var(--muted); line-height: 1.6; margin-bottom: 28px; }
+.cel-btn {
+  padding: 14px 36px;
+  border-radius: 50px;
+  border: none;
+  background: linear-gradient(135deg, var(--rose), #ff9472);
+  color: white;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+}
+@keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-12px)} }
+
+/* confetti dots */
+.confetti-piece {
+  position: fixed;
+  width: 10px; height: 10px;
+  border-radius: 2px;
+  animation: confettiFall linear forwards;
+  pointer-events: none;
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(-20px) rotate(0deg); opacity:1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity:0; }
+}
+
+/* ── STATS CARD ── */
+.stats-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 0;
+  padding: 20px 20px 0;
+}
+.stat-box {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 10px;
+  text-align: center;
+}
+.stat-val { font-size: 1.4rem; font-weight: 900; }
+.stat-lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-top: 2px; }
+
+/* ── REST DAY ── */
+.rest-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 20px;
+  text-align: center;
+  margin-top: 24px;
+}
+.rest-card .rest-emoji { font-size: 3rem; margin-bottom: 12px; }
+.rest-card h3 { font-size: 1.1rem; font-weight: 800; margin-bottom: 8px; }
+.rest-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+/* ── TIMER ── */
+.timer-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--card2);
+  border-radius: 14px;
+  padding: 12px 18px;
+  margin: 14px 0 4px;
+  border: 1px solid var(--border);
+}
+.timer-display { font-size: 1.4rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--gold); }
+.timer-lbl { font-size: 0.72rem; color: var(--muted); }
+.timer-btn {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: none;
+  background: var(--gold-dim);
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+}
+
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-emoji">🏋️‍♀️</div>
+  <div class="splash-title">Мої тренування</div>
+  <div class="splash-sub">Підготовка до спортзалу · 10 днів</div>
+  <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+</div>
+
+<!-- CELEBRATION -->
+<div id="celebration">
+  <div class="cel-emoji">🎉</div>
+  <div class="cel-title" id="cel-title">Тренування завершено!</div>
+  <div class="cel-sub" id="cel-sub">Ти молодець! Так тримати 💪</div>
+  <button class="cel-btn" onclick="closeCelebration()">Продовжити →</button>
+</div>
+
+<!-- APP -->
+<div id="app" style="opacity:0; transition: opacity 0.5s;">
+
+  <div class="app-header">
+    <div class="app-title">Мої <span>тренування</span> 💪</div>
+    <div class="app-sub">12 — 21 березня · Підготовка до залу</div>
+  </div>
+
+  <!-- Global progress -->
+  <div class="global-progress">
+    <div class="gp-row">
+      <span class="gp-label">ЗАГАЛЬНИЙ ПРОГРЕС</span>
+      <span class="gp-count" id="gp-count">0 / 4 тренувань</span>
+    </div>
+    <div class="gp-bar"><div class="gp-fill" id="gp-fill"></div></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-val" id="stat-done" style="color:var(--green)">0</div>
+      <div class="stat-lbl">виконано</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="stat-exdone" style="color:var(--rose)">0</div>
+      <div class="stat-lbl">вправ зроблено</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="stat-streak" style="color:var(--gold)">🔥0</div>
+      <div class="stat-lbl">серія</div>
+    </div>
+  </div>
+
+  <!-- Date tabs -->
+  <div class="date-tabs" id="date-tabs"></div>
+
+  <!-- Workout views injected here -->
+  <div id="views-container"></div>
+
+</div><!-- /app -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const SCHEDULE = [
+  { date: '12 бер', label: 'Ср', type: 'workout', workoutIndex: 0 },
+  { date: '13 бер', label: 'Чт', type: 'rest' },
+  { date: '14 бер', label: 'Пт', type: 'workout', workoutIndex: 1 },
+  { date: '15 бер', label: 'Сб', type: 'rest' },
+  { date: '16 бер', label: 'Нд', type: 'workout', workoutIndex: 2 },
+  { date: '17 бер', label: 'Пн', type: 'rest' },
+  { date: '18 бер', label: 'Вт', type: 'workout', workoutIndex: 3 },
+  { date: '19 бер', label: 'Ср', type: 'rest' },
+  { date: '20 бер', label: 'Чт', type: 'rest' },
+  { date: '21 бер', label: 'Пт', type: 'gym' },
+];
+
+const WORKOUTS = [
+  {
+    id: 'w1',
+    title: 'Нижня частина тіла',
+    meta: '~40 хв · Сідниці · Ноги · Стегна',
+    emoji: '🦵',
+    color: 't1',
+    sections: [
+      {
+        label: '🔥 Розминка — 5 хв',
+        exercises: [
+          { id:'w1e1', emoji:'🚶', name:'Ходьба на місці', sets:'2 хвилини', desc:'Активно піднімай коліна, руки вільно рухаються вперед-назад. Це розігріє все тіло.' },
+          { id:'w1e2', emoji:'🔄', name:'Кола тазом і плечима', sets:'по 10 разів у кожен бік', desc:'Спочатку кола тазом — 10 разів за годинниковою і 10 проти. Потім плечі — великі кола вперед і назад.' },
+        ]
+      },
+      {
+        label: '💪 Основне тренування',
+        exercises: [
+          { id:'w1e3', emoji:'🏋️‍♀️', name:'Присідання зі своєю вагою', sets:'3 підходи × 12 разів', desc:'Ноги на ширині плечей, носки злегка розгорнуті. Спина рівна! Сідай повільно вниз, коліна не виходять за носки. Відпочинок між підходами — 60 секунд.' },
+          { id:'w1e4', emoji:'🍑', name:'Ягідний міст (Glute Bridge)', sets:'3 підходи × 15 разів', desc:'Лягай на спину, ноги зігнуті, ступні на підлозі. Піднімай таз вгору, стискаючи сідниці — затримайся 1 секунду вгорі. Повільно опускай.' },
+          { id:'w1e5', emoji:'⬅️', name:'Випади на місці', sets:'3 підходи × 10 разів кожна нога', desc:'Зроби крок вперед, заднє коліно опускай майже до підлоги. Поверни ногу назад. Чергуй ноги. Спина завжди рівна!' },
+          { id:'w1e6', emoji:'🦴', name:'Підняття ноги на боці', sets:'3 підходи × 12 разів кожна нога', desc:'Ляж на бік, тіло пряме. Повільно підніми верхню пряму ногу і так само повільно опусти. Не поспішай!' },
+          { id:'w1e7', emoji:'🐾', name:'Donkey Kick (удар ногою назад)', sets:'3 підходи × 12 разів кожна нога', desc:'Стань на четвереньки. Коліно зігнуто 90°, штовхай ногу назад і вгору — п\'ята до стелі. Відчувай скорочення сідниці.' },
+        ]
+      },
+      {
+        label: '🧘 Заминка — 5 хв',
+        exercises: [
+          { id:'w1e8', emoji:'🌿', name:'Розтяжка стегон і сідниць', sets:'по 30 секунд кожна поза', desc:'Лягай на спину: притягни коліно до грудей — 30 сек. Потім "метелик" — з\'єднай ступні, коліна в сторони. Дихай глибоко.' },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'w2',
+    title: 'Верхня частина + кор',
+    meta: '~40 хв · Руки · Спина · Прес',
+    emoji: '💪',
+    color: 't2',
+    sections: [
+      {
+        label: '🔥 Розминка — 5 хв',
+        exercises: [
+          { id:'w2e1', emoji:'💨', name:'Джампінг Джекс (зірочка)', sets:'3 × 30 секунд', desc:'Стрибок з розведенням рук і ніг одночасно. Якщо стрибки незручні — крокуй в сторони замість стрибків. 30 сек роботи, 15 сек відпочинок.' },
+          { id:'w2e2', emoji:'🙆', name:'Кола руками + нахили', sets:'по 10 разів', desc:'Великі кола руками вперед — 10 разів, назад — 10. Потім нахили в бік: рука вздовж тіла тягнеться до підлоги, інша піднімається.' },
+        ]
+      },
+      {
+        label: '💪 Основне тренування',
+        exercises: [
+          { id:'w2e3', emoji:'🤸', name:'Віджимання від колін', sets:'3 підходи × 8–10 разів', desc:'Коліна на підлозі, тіло пряме від голови до колін. Руки ширше плечей. Опускайся повільно — груди майже торкаються підлоги. Видихай вгору.' },
+          { id:'w2e4', emoji:'⬆️', name:'Superman (розгинання спини)', sets:'3 підходи × 12 разів', desc:'Ляж на живіт, руки витягнуті вперед. Одночасно підніми руки і ноги — утримай 2 секунди. Зміцнює поперек і всю спину!' },
+          { id:'w2e5', emoji:'🧱', name:'Планка на ліктях', sets:'3 підходи × 20–30 секунд', desc:'Лікті під плечима, тіло — пряма лінія. Не прогинай поперек, не піднімай таз. Живіт підтягнутий. Дихай рівномірно. Це важко — це нормально!' },
+          { id:'w2e6', emoji:'🌀', name:'Скручування (кранчі)', sets:'3 підходи × 15 разів', desc:'Лягай на спину, ноги зігнуті, руки за головою. Піднімай лопатки — нижня спина на підлозі весь час. Видихай вгору, вдихай вниз.' },
+          { id:'w2e7', emoji:'🚴', name:'Велосипед (Bicycle Crunches)', sets:'3 підходи × 12 разів (кожна нога)', desc:'Ноги у повітрі, зігнуті. Лікоть тягнеться до протилежного коліна з поворотом корпусу. Темп — повільний і контрольований!' },
+        ]
+      },
+      {
+        label: '🧘 Заминка — 5 хв',
+        exercises: [
+          { id:'w2e8', emoji:'🌙', name:'Дитяча поза + розтяжка рук', sets:'по 30–40 секунд', desc:'Поза дитини: сядь на п\'яти, витягни руки вперед, лоб до підлоги. Відчувай, як спина розслаблюється. Потім перехресна розтяжка руки через груди.' },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'w3',
+    title: 'Все тіло + витривалість',
+    meta: '~45 хв · Круговий формат · 3 кола',
+    emoji: '🔥',
+    color: 't3',
+    sections: [
+      {
+        label: '🔥 Розминка — 5 хв',
+        exercises: [
+          { id:'w3e1', emoji:'🏃', name:'Біг на місці + підняття колін', sets:'1 хв 30 сек', desc:'1 хвилина легкого бігу на місці, потім 30 секунд з активним підніманням колін. Відчуєш, як серце прокидається!' },
+        ]
+      },
+      {
+        label: '💪 3 КОЛА — відпочинок між колами 90 сек',
+        exercises: [
+          { id:'w3e2', emoji:'🦵', name:'Присідання — 10 разів', sets:'× 10 у кожному колі', desc:'Класичні присідання. Контролюй рух вниз і вгору. У третьому колі можна сповільнити — головне дійти до кінця!' },
+          { id:'w3e3', emoji:'🤸', name:'Віджимання від колін — 8 разів', sets:'× 8 у кожному колі', desc:'Якщо відчуваєш, що стало легше — спробуй 1–2 повних віджимання на прямих ногах!' },
+          { id:'w3e4', emoji:'🍑', name:'Ягідний міст — 12 разів', sets:'× 12 у кожному колі', desc:'Повільно вгору, секундна пауза з максимальним стисканням, повільно вниз.' },
+          { id:'w3e5', emoji:'🧱', name:'Планка — 20 секунд', sets:'20 сек у кожному колі', desc:'Тримаємо! Дихаємо! Не тікаємо 😄 Якщо дуже важко — опусти коліна, але не виходь з планки повністю.' },
+          { id:'w3e6', emoji:'💨', name:'Джампінг Джекс — 20 разів', sets:'× 20 у кожному колі', desc:'Фінал кола! Розганяємо пульс. Якщо стрибки незручні — крокуй в сторони. Після цього — 90 сек відпочинку і наступне коло!' },
+        ]
+      },
+      {
+        label: '🧘 Заминка — 5–7 хв',
+        exercises: [
+          { id:'w3e7', emoji:'🌅', name:'Повна розтяжка всього тіла', sets:'5–7 хвилин', desc:'Стегна, квадрицепс (стоячи тримай ногу за стопу), спина (дитяча поза), плечі — по 30–40 секунд кожна. Дихай глибоко. Ти впоралась! 🎉' },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'w4',
+    title: 'Все тіло — фінальне',
+    meta: '~45 хв · Повний комплекс · Перед залом',
+    emoji: '🏆',
+    color: 't4',
+    sections: [
+      {
+        label: '🔥 Розминка — 5 хв',
+        exercises: [
+          { id:'w4e1', emoji:'💨', name:'Джампінг Джекс + біг на місці', sets:'2 хвилини', desc:'1 хвилина джампінг джекс, потім 1 хвилина бігу з підніманням колін. Гарний темп — розігріваємо все тіло перед фінальним тренуванням!' },
+          { id:'w4e2', emoji:'🔄', name:'Кола руками, тазом, нахили', sets:'по 10 разів кожне', desc:'Великі кола руками вперед/назад, кола тазом, нахили в сторони. Розігріваємо всі суглоби — це остання розминка перед залом!' },
+        ]
+      },
+      {
+        label: '💪 Основне тренування — суперсети',
+        exercises: [
+          { id:'w4e3', emoji:'🦵', name:'Присідання + ягідний міст', sets:'4 підходи × 12+12 разів', desc:'Суперсет: 12 присідань одразу після яких — 12 ягідних мостів. Відпочинок 60 сек між суперсетами. Відчуєш роботу всієї нижньої частини!' },
+          { id:'w4e4', emoji:'🤸', name:'Віджимання від колін + Superman', sets:'4 підходи × 8+10 разів', desc:'Суперсет: 8 віджимань + 10 супермен. Без відпочинку між ними, 60 сек між підходами. Груди, руки і спина — все в роботі!' },
+          { id:'w4e5', emoji:'⬅️', name:'Випади по черзі — більше повторень', sets:'3 підходи × 12 разів кожна нога', desc:'Чергуй ноги без зупинки — 12 разів на кожну. Спина рівна, коліно не торкається підлоги різко. Відчуй, як стегна вже сильніші ніж 12-го!' },
+          { id:'w4e6', emoji:'🧱', name:'Планка — рекорд!', sets:'3 підходи — максимум часу', desc:'Стій скільки можеш! Запиши свій рекорд. Це твій особистий показник перед залом. Порівняй з першим тренуванням 💪' },
+          { id:'w4e7', emoji:'🚴', name:'Велосипед (Bicycle Crunches)', sets:'3 підходи × 15 разів (кожна нога)', desc:'Фінальна вправа на прес! Повільно, з поворотом корпусу. Лікоть до протилежного коліна. Ти вже знаєш цю вправу — виконай її ідеально!' },
+        ]
+      },
+      {
+        label: '🧘 Заминка — 7 хв (подовжена!)',
+        exercises: [
+          { id:'w4e8', emoji:'🌅', name:'Повна розтяжка + дихання', sets:'7 хвилин', desc:'Стегна, сідниці, спина, плечі, шия — по 40 секунд кожна зона. Закрий очі, дихай глибоко. Ти завершила підготовку і готова до спортзалу! 🎉' },
+        ]
+      },
+    ]
+  },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+function loadState() {
+  try {
+    const raw = localStorage.getItem('workout_state_v3');
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { completedWorkouts: [], completedExercises: {}, activeTab: 0 };
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem('workout_state_v3', JSON.stringify(state));
+  } catch(e) {
+    // localStorage недоступний (Telegram, приватний режим тощо) — працюємо в пам'яті
+  }
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────
+let timerInterval = null;
+let timerSeconds = 0;
+let timerRunning = false;
+
+function formatTime(s) {
+  const m = Math.floor(s / 60).toString().padStart(2,'0');
+  const sec = (s % 60).toString().padStart(2,'0');
+  return `${m}:${sec}`;
+}
+function toggleTimer() {
+  const btn = document.getElementById('timer-btn');
+  if (!timerRunning) {
+    timerRunning = true;
+    btn.textContent = '⏸ Пауза';
+    timerInterval = setInterval(() => {
+      timerSeconds++;
+      document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+    }, 1000);
+  } else {
+    timerRunning = false;
+    clearInterval(timerInterval);
+    btn.textContent = '▶ Старт';
+  }
+}
+function resetTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerSeconds = 0;
+  const btn = document.getElementById('timer-btn');
+  if(btn) btn.textContent = '▶ Старт';
+  const disp = document.getElementById('timer-display');
+  if(disp) disp.textContent = '00:00';
+}
+
+// ── BUILD UI ──────────────────────────────────────────────────────────────
+function buildTabs() {
+  const container = document.getElementById('date-tabs');
+  container.innerHTML = '';
+  SCHEDULE.forEach((day, i) => {
+    const tab = document.createElement('div');
+    tab.className = 'date-tab';
+    tab.dataset.index = i;
+
+    const isDoneDay = day.type === 'workout' && state.completedWorkouts.includes(day.workoutIndex);
+    const isGym = day.type === 'gym';
+
+    if (isDoneDay) tab.classList.add('done');
+    else if (i === state.activeTab) tab.classList.add('active');
+
+    tab.innerHTML = `<span class="dt-day">${day.label}</span><span>${day.date}</span>`;
+    if (isGym) tab.innerHTML += `<span style="font-size:0.7rem">🏋️</span>`;
+
+    tab.addEventListener('click', () => {
+      if (tab.classList.contains('locked')) return;
+      state.activeTab = i;
+      saveState();
+      buildTabs();
+      buildViews();
+    });
+
+    container.appendChild(tab);
+  });
+}
+
+function buildViews() {
+  const container = document.getElementById('views-container');
+  container.innerHTML = '';
+
+  SCHEDULE.forEach((day, i) => {
+    const view = document.createElement('div');
+    view.className = 'workout-view' + (i === state.activeTab ? ' active' : '');
+
+    if (day.type === 'rest') {
+      view.innerHTML = `
+        <div class="rest-card">
+          <div class="rest-emoji">😴</div>
+          <h3>День відпочинку</h3>
+          <p>М'язи ростуть під час відновлення!<br>Сьогодні — вода, прогулянка, гарний сон.<br>Наступне тренування чекає 💪</p>
+        </div>`;
+    } else if (day.type === 'gym') {
+      view.innerHTML = `
+        <div class="rest-card" style="border-color:var(--gold); background: var(--gold-dim)">
+          <div class="rest-emoji">🏋️‍♀️</div>
+          <h3 style="color:var(--gold)">Перший день у спортзалі!</h3>
+          <p>Ти пройшла підготовку і готова до залу.<br>Познайоміться з тренером, покажи, що вмієш.<br><strong style="color:var(--gold)">Ти — молодець! Так тримати! 🎉</strong></p>
+        </div>`;
+    } else if (day.type === 'workout') {
+      const w = WORKOUTS[day.workoutIndex];
+      const isDone = state.completedWorkouts.includes(day.workoutIndex);
+
+      // Count total exercises & done
+      const allExIds = w.sections.flatMap(s => s.exercises.map(e => e.id));
+      const doneCount = allExIds.filter(id => state.completedExercises[id]).length;
+
+      let html = `
+        <div class="wv-header">
+          <div class="wv-badge ${w.color}">${w.emoji}</div>
+          <div>
+            <div class="wv-title">${w.title}</div>
+            <div class="wv-meta">${w.meta}</div>
+          </div>
+        </div>
+
+        <!-- Timer -->
+        <div class="timer-wrap">
+          <div>
+            <div class="timer-lbl">ТАЙМЕР ТРЕНУВАННЯ</div>
+            <div class="timer-display" id="timer-display">00:00</div>
+          </div>
+          <button class="timer-btn" id="timer-btn" onclick="toggleTimer()">▶ Старт</button>
+          <button class="timer-btn" onclick="resetTimer()" style="background:rgba(255,255,255,0.05); color:var(--muted)">↺</button>
+        </div>`;
+
+      w.sections.forEach(sec => {
+        html += `<div class="sec-label">${sec.label}</div>`;
+        sec.exercises.forEach(ex => {
+          const done = !!state.completedExercises[ex.id];
+          html += `
+            <div class="ex-card ${done ? 'done' : ''}" id="excard-${ex.id}" onclick="toggleExercise('${ex.id}', '${w.id}')">
+              <div class="ex-top">
+                <div class="ex-emoji">${ex.emoji}</div>
+                <div class="ex-body">
+                  <div class="ex-name">${ex.name}</div>
+                  <div class="ex-sets">${ex.sets}</div>
+                </div>
+                <div class="ex-status" id="exstatus-${ex.id}">${done ? '✓' : ''}</div>
+              </div>
+              <div class="ex-desc-wrap" id="exdesc-${ex.id}">
+                <div class="ex-desc-inner">${ex.desc}</div>
+              </div>
+            </div>`;
+        });
+      });
+
+      const allDone = doneCount === allExIds.length;
+      html += `
+        <button class="complete-btn ${isDone ? 'green-btn' : ''}" id="complete-btn-${w.id}"
+          onclick="completeWorkout(${day.workoutIndex})"
+          ${!allDone && !isDone ? 'disabled' : ''}>
+          ${isDone ? '✅ Тренування завершено!' : `🏁 Завершити тренування (${doneCount}/${allExIds.length})`}
+        </button>`;
+
+      view.innerHTML = html;
+    }
+
+    container.appendChild(view);
+  });
+}
+
+function toggleExercise(exId, wId) {
+  const card = document.getElementById('excard-' + exId);
+  if (!card) return;
+
+  const desc = document.getElementById('exdesc-' + exId);
+  const status = document.getElementById('exstatus-' + exId);
+  const alreadyDone = !!state.completedExercises[exId];
+
+  if (!alreadyDone) {
+    // Позначити як виконане
+    state.completedExercises[exId] = true;
+    card.classList.add('done');
+    if(status) status.textContent = '✓';
+    desc.classList.add('open');
+    if(navigator.vibrate) navigator.vibrate(40);
+  } else {
+    // Зняти позначку (деактивувати)
+    delete state.completedExercises[exId];
+    card.classList.remove('done');
+    if(status) status.textContent = '';
+    desc.classList.toggle('open');
+  }
+
+  saveState();
+  updateCompleteBtn(wId);
+  updateStats();
+}
+
+function updateCompleteBtn(wId) {
+  const wIndex = WORKOUTS.findIndex(w => w.id === wId);
+  const w = WORKOUTS[wIndex];
+  const allExIds = w.sections.flatMap(s => s.exercises.map(e => e.id));
+  const doneCount = allExIds.filter(id => state.completedExercises[id]).length;
+  const allDone = doneCount === allExIds.length;
+
+  const btn = document.getElementById('complete-btn-' + wId);
+  if (!btn) return;
+  const isDone = state.completedWorkouts.includes(wIndex);
+  btn.disabled = !allDone && !isDone;
+  if (!isDone) btn.textContent = `🏁 Завершити тренування (${doneCount}/${allExIds.length})`;
+}
+
+function completeWorkout(wIndex) {
+  if (state.completedWorkouts.includes(wIndex)) return;
+  state.completedWorkouts.push(wIndex);
+  saveState();
+  updateStats();
+  buildTabs();
+
+  // Show celebration
+  const msgs = [
+    ['🎉', 'Тренування 1 завершено!', 'Чудовий старт! Ноги відпочивають, ти — молодець. Наступне тренування вже 14-го!'],
+    ['💪', 'Тренування 2 завершено!', 'Половина шляху пройдена! Верхня частина і кор — прокинулись. 16-го продовжуємо!'],
+    ['🔥', 'Тренування 3 завершено!', 'Три з чотирьох! Ти вже справжній спортсмен. Останнє тренування 18-го — і вперед у зал!'],
+    ['🏆', 'Всі 4 тренування виконано!', 'Підготовка завершена! 21-го — ласкаво просимо до спортзалу! Ти це заслужила! 🏋️‍♀️'],
+  ];
+  const [em, title, sub] = msgs[wIndex] || msgs[0];
+  document.querySelector('#celebration .cel-emoji').textContent = em;
+  document.getElementById('cel-title').textContent = title;
+  document.getElementById('cel-sub').textContent = sub;
+  document.getElementById('celebration').classList.add('show');
+  launchConfetti();
+
+  // Update complete btn
+  const btn = document.getElementById('complete-btn-' + WORKOUTS[wIndex].id);
+  if(btn) { btn.textContent = '✅ Тренування завершено!'; btn.classList.add('green-btn'); btn.disabled = false; }
+}
+
+function closeCelebration() {
+  document.getElementById('celebration').classList.remove('show');
+}
+
+function updateStats() {
+  const done = state.completedWorkouts.length;
+  const exDone = Object.keys(state.completedExercises).length;
+  document.getElementById('gp-count').textContent = `${done} / 4 тренувань`;
+  document.getElementById('gp-fill').style.width = (done / 4 * 100) + '%';
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-exdone').textContent = exDone;
+  document.getElementById('stat-streak').textContent = '🔥' + done;
+}
+
+function launchConfetti() {
+  const colors = ['#ff6b8a','#ffc857','#4cd97b','#64b5f6','#ff9472','#b388ff'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.cssText = `
+        left: ${Math.random()*100}vw;
+        top: -20px;
+        background: ${colors[Math.floor(Math.random()*colors.length)]};
+        transform: rotate(${Math.random()*360}deg);
+        animation-duration: ${1.5 + Math.random()*2}s;
+        animation-delay: ${Math.random()*0.5}s;
+        width: ${6 + Math.random()*10}px;
+        height: ${6 + Math.random()*10}px;
+        border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }, i * 30);
+  }
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+setTimeout(() => {
+  document.getElementById('splash').classList.add('hide');
+  const app = document.getElementById('app');
+  app.style.opacity = '1';
+  buildTabs();
+  buildViews();
+  updateStats();
+}, 1500);
+</script>
+</body>
+</html>
